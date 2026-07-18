@@ -1,4 +1,4 @@
-# CareFlow AI
+# CareFlow AI 🩺
 
 CareFlow AI is an interactive, modern healthcare workflow prototype designed to demonstrate full-stack observability using **OpenTelemetry** and **SigNoz**. It simulates an AI-assisted diagnostic screening pipeline, tracking medical requests from intake validation through machine learning model inference, physician sign-off, and notification delivery.
 
