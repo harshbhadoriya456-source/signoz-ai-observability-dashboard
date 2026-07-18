@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CareFlow AI
 
-## Getting Started
+CareFlow AI is an interactive, modern healthcare workflow prototype designed to demonstrate full-stack observability using **OpenTelemetry** and **SigNoz**. It simulates an AI-assisted diagnostic screening pipeline, tracking medical requests from intake validation through machine learning model inference, physician sign-off, and notification delivery.
 
-First, run the development server:
+> [!NOTE]
+> This is a simulation sandbox designed for hackathons to highlight OTel tracing. It is not an actual clinical prediction system.
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    Client[Next.js Client Dashboard] -->|REST API| API[FastAPI Gateway]
+    
+    subgraph FastAPI Backend [Port 8000]
+        API -->|1. /upload| UP[Upload Report]
+        API -->|2. /validate| VAL[Integrity Check]
+        API -->|3. /analysis| AI[AI Diagnostic Inference]
+        API -->|4. /doctor| DOC[Doctor Approval Queue]
+        API -->|5. /notify| NOT[SMS/Secure Portal Notification]
+    end
+
+    subgraph Observability Stack
+        UP & VAL & AI & DOC & NOT -->|OpenTelemetry Spans| Tracer[Tracer Provider]
+        Tracer -->|OTLP Exporter gRPC| SigNoz[SigNoz / Jaeger Collector :4317]
+    end
+```
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend**: Next.js 16 (App Router), TypeScript, Tailwind CSS, Framer Motion, Recharts, Lucide Icons.
+- **Backend**: FastAPI (Python 3.9+), Uvicorn.
+- **Observability**: OpenTelemetry Python SDK, OTLP Span Exporter.
+
+---
+
+## 🚀 Setup & Execution
+
+### 1. Run the Backend
+
+Navigate to the `Backend` directory and install the requirements:
+
+```bash
+cd Backend
+pip install -r requirements.txt
+```
+
+Run the FastAPI application with Uvicorn:
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+The API will be available at [http://localhost:8000](http://localhost:8000). Swagger documentation is interactive at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+### 2. Run the Frontend
+
+From the root directory, install dependencies:
+
+```bash
+npm install
+```
+
+Run the Next.js development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to access the interactive dashboard.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📊 OpenTelemetry Instrumentation
 
-## Learn More
+Every backend endpoint is instrumented with custom tracer spans using the OpenTelemetry SDK:
 
-To learn more about Next.js, take a look at the following resources:
+```python
+from opentelemetry import trace
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+tracer = trace.get_tracer(__name__)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+with tracer.start_as_current_span("AI Diagnostic Analysis") as span:
+    span.set_attribute("patient.id", patient_id)
+    span.set_attribute("ai.risk_score", risk_score)
+```
 
-## Deploy on Vercel
+### Trace Flow Summary
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Upload Span**: Starts trace; records patient profile metadata attributes.
+2. **Validation Span**: Child span assessing checksums and schema conformances.
+3. **AI Analysis Span**: Measures model inference runtime; logs risk probabilities.
+4. **Doctor Review Span**: Traces decision queue latencies.
+5. **Notification Span**: Records outbound communication handshakes.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Traces are automatically batched and exported via gRPC (`OTLPSpanExporter`) to `http://localhost:4317`. If a local OTel agent (such as SigNoz or Jaeger) is running, these traces are instantly queryable in their respective dashboards.
+
+---
+
+## 🔮 Future Improvements
+
+- **Database Persistence**: Integration of databases like PostgreSQL/MongoDB to store diagnostic trace history.
+- **Distributed Spans**: Implement distributed context propagation across separate Dockerized microservices.
+- **Log Correlation**: Connect trace IDs with structured loggers (e.g., structlog) for unified diagnostic searching.
